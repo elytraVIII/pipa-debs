@@ -91,11 +91,13 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             bison build-essential ca-certificates curl dpkg-dev flex glslang-tools \
-            libdisplay-info-dev libdrm-dev libelf-dev libexpat1-dev libglvnd-dev \
-            spirv-tools spirv-headers libsystemd-dev libvulkan-dev libwayland-dev \
-            libx11-dev libx11-xcb-dev libxcb-dri2-0-dev libxcb-dri3-dev \
+            libdisplay-info-dev libdrm-dev libelf-dev libexpat1-dev libglvnd-core-dev libglvnd-dev \
+            libpciaccess-dev spirv-tools spirv-headers libsystemd-dev libvulkan-dev \
+            libwayland-dev libwayland-egl-backend-dev \
+            libx11-dev libx11-xcb-dev libxcb-damage0-dev libxcb-dri2-0-dev libxcb-dri3-dev \
             libxcb-glx0-dev libxcb-keysyms1-dev libxcb-present-dev libxcb-randr0-dev \
-            libxcb-shm0-dev libxcb-sync-dev libxcb-xfixes0-dev libxext-dev \
+            libxcb-shm0-dev libxcb-sync-dev libxcb-xfixes0-dev libxcb-xinput-dev \
+            libxdamage-dev libxext-dev libxfixes-dev \
             libxrandr-dev libxshmfence-dev libxxf86vm-dev libzstd-dev meson ninja-build \
             patch pkg-config python3-mako python3-packaging python3-ply python3-yaml \
             wayland-protocols x11proto-dev xz-utils zlib1g-dev git
