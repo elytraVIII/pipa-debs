@@ -1,0 +1,148 @@
+name: Build pipa-specific Debian (Trixie ARM64) Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish built .deb packages and Packages.gz as a GitHub Release"
+        required: false
+        default: true
+        type: boolean
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/**"
+      - ".github/workflows/build-pipa-debs.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-firmware-and-device:
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: debian:trixie
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install packaging tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl dpkg-dev git tar xz-utils
+
+      - name: Build firmware-xiaomi-pipa and device-xiaomi-pipa .debs
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/build-firmware-deb.sh
+          ./scripts/build-device-deb.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipa-debs-config-fw
+          path: out/*.deb
+          retention-days: 30
+
+  build-linux-pipa:
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: debian:trixie
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kernel build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates cpio curl device-tree-compiler \
+            dpkg-dev flex git kmod libelf-dev libssl-dev patch rsync xz-utils zlib1g-dev
+
+      - name: Build linux-pipa .deb
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/build-linux-pipa-deb.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipa-debs-kernel
+          path: out/*.deb
+          retention-days: 30
+
+  build-mesa-pipa:
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: debian:trixie
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Mesa build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl dpkg-dev glslang-tools \
+            libdisplay-info-dev libdrm-dev libexpat1-dev libglvnd-dev \
+            libspirv-tools-dev libsystemd-dev libvulkan-dev libwayland-dev \
+            libx11-dev libx11-xcb-dev libxcb-dri2-0-dev libxcb-dri3-dev \
+            libxcb-glx0-dev libxcb-keysyms1-dev libxcb-present-dev libxcb-randr0-dev \
+            libxcb-shm0-dev libxcb-sync-dev libxcb-xfixes0-dev libxext-dev \
+            libxrandr-dev libxshmfence-dev libxxf86vm-dev libzstd-dev meson ninja-build \
+            patch pkg-config python3-mako python3-packaging python3-ply python3-yaml \
+            wayland-protocols x11proto-dev xz-utils zlib1g-dev git
+
+      - name: Build mesa-pipa .deb
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/build-mesa-pipa-deb.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipa-debs-mesa
+          path: out/*.deb
+          retention-days: 30
+
+  publish-apt-repo:
+    needs: [build-firmware-and-device, build-linux-pipa, build-mesa-pipa]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all .deb artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: debs
+          merge-multiple: true
+
+      - name: Generate APT Packages index and SHA256SUMS
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends dpkg-dev gzip
+          cd debs
+          dpkg-scanpackages --multiversion . /dev/null > Packages
+          gzip -9 -k -f Packages
+          sha256sum -- * > SHA256SUMS
+          ls -lh
+
+      - name: Upload combined APT repo artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipa-debs-repo-${{ github.run_number }}
+          path: debs/*
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: ${{ github.event_name == 'push' || inputs.create_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pipa-debs-${{ github.run_number }}
+          name: "pipa-debs (Trixie ARM64) #${{ github.run_number }}"
+          files: debs/*
+          generate_release_notes: true

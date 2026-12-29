@@ -1,0 +1,7 @@
+build/
+out/
+work/
+*.deb
+*.tar.*
+*.log
+.DS_Store
