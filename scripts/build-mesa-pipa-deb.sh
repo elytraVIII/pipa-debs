@@ -33,6 +33,13 @@ echo "${MESA_VER}-pipa${PKGREL}" > VERSION
 export CFLAGS="${CFLAGS:-} -march=armv8.2-a+crypto+crc -mtune=cortex-a77 -mno-outline-atomics"
 export CXXFLAGS="${CXXFLAGS:-} -march=armv8.2-a+crypto+crc -mtune=cortex-a77 -mno-outline-atomics"
 
+# Debian Trixie's wayland-scanner 1.23.1 rejects newer DTD attributes (e.g. frozen="...")
+# in Mesa's bundled wayland-protocols subproject when invoked with --strict.
+if [[ -d subprojects ]]; then
+  find subprojects -path '*wayland-protocols*/meson.build' -exec sed -i "s/'--strict', //g; s/'--strict'//g" {} +
+  find subprojects -path '*wayland-protocols*/*.xml' -exec sed -i 's/ frozen="[^"]*"//g' {} +
+fi
+
 meson setup build . --prefix=/usr --buildtype=plain \
   -Db_ndebug=true \
   -Dplatforms=x11,wayland \
