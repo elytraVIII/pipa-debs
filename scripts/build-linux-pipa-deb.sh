@@ -4,8 +4,8 @@ set -euo pipefail
 # Builds linux-pipa_<ver>_arm64.deb using the exact upstream Linux 7.4 tarball,
 # maakiopus/linux-pipa-patches series, and config from PKGBUILDs-pipa.
 
-OUT_DIR="${OUT_DIR:-out}"
-WORK_DIR="${WORK_DIR:-work/linux-pipa}"
+OUT_DIR="$(realpath -m "${OUT_DIR:-out}")"
+WORK_DIR="$(realpath -m "${WORK_DIR:-work/linux-pipa}")"
 PKGBUILDS_REPO="${PKGBUILDS_REPO:-https://github.com/elytraVIII/PKGBUILDs-pipa.git}"
 KVER_SHORT="${KVER_SHORT:-7.4}"
 PKGVER="${KERNEL_PKGVER:-7.4.0}"
@@ -34,7 +34,9 @@ cd "$SRC"
 
 echo "-${PKGREL}" > localversion.10-pkgrel
 echo "-pipa" > localversion.20-pkgname
-sh "$WORK_DIR/apply.sh" "$SRC"
+apply_script="$(find "$WORK_DIR" -maxdepth 3 -name apply.sh -type f | head -n1)"
+[[ -n "$apply_script" ]] || { echo "ERROR: apply.sh not found in extracted patch archive" >&2; exit 1; }
+sh "$apply_script" "$SRC"
 cp -f "$KMETA/config-qcom-sm8250-pipa.aarch64" .config
 make ARCH=arm64 olddefconfig
 make ARCH=arm64 prepare

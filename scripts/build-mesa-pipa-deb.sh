@@ -4,8 +4,8 @@ set -euo pipefail
 # Builds mesa-pipa_<ver>_arm64.deb tuned for Xiaomi Pad 6 (SM8250 / Adreno 650 / Cortex-A77)
 # using exact patches and meson options from PKGBUILDs-pipa.
 
-OUT_DIR="${OUT_DIR:-out}"
-WORK_DIR="${WORK_DIR:-work/mesa-pipa}"
+OUT_DIR="$(realpath -m "${OUT_DIR:-out}")"
+WORK_DIR="$(realpath -m "${WORK_DIR:-work/mesa-pipa}")"
 PKGBUILDS_REPO="${PKGBUILDS_REPO:-https://github.com/elytraVIII/PKGBUILDs-pipa.git}"
 MESA_VER="${MESA_VER:-26.3.3}"
 PKGREL="${MESA_PKGREL:-1}"
