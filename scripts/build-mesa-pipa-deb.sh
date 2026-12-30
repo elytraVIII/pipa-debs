@@ -35,8 +35,11 @@ export CXXFLAGS="${CXXFLAGS:-} -march=armv8.2-a+crypto+crc -mtune=cortex-a77 -mn
 
 # Debian Trixie's wayland-scanner 1.23.1 rejects newer DTD attributes (e.g. frozen="...")
 # in Mesa's bundled wayland-protocols subproject when invoked with --strict.
+# Fetch the subproject BEFORE patching because only the .wrap file exists beforehand.
+meson subprojects download wayland-protocols || true
 if [[ -d subprojects ]]; then
-  find subprojects -path '*wayland-protocols*/meson.build' -exec sed -i "s/'--strict', //g; s/'--strict'//g" {} +
+  echo "==> Patching bundled wayland-protocols for wayland-scanner 1.23 DTD compatibility"
+  find subprojects -path '*wayland-protocols*/meson.build' -print -exec sed -i "s/'--strict', //g; s/'--strict'//g; s/\"--strict\", //g; s/\"--strict\"//g" {} +
   find subprojects -path '*wayland-protocols*/*.xml' -exec sed -i 's/ frozen="[^"]*"//g' {} +
 fi
 
