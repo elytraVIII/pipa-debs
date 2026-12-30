@@ -39,7 +39,7 @@ export CXXFLAGS="${CXXFLAGS:-} -march=armv8.2-a+crypto+crc -mtune=cortex-a77 -mn
 meson subprojects download wayland-protocols || true
 if [[ -d subprojects ]]; then
   echo "==> Patching bundled wayland-protocols for wayland-scanner 1.23 DTD compatibility"
-  find subprojects -path '*wayland-protocols*/meson.build' -print -exec sed -i "s/'--strict', //g; s/'--strict'//g; s/\"--strict\", //g; s/\"--strict\"//g" {} +
+  find subprojects -path '*wayland-protocols*/meson.build' -print -exec sed -i -E "s/'--strict'[[:space:]]*,?//g; s/\"--strict\"[[:space:]]*,?//g" {} +
   find subprojects -path '*wayland-protocols*/*.xml' -exec sed -i 's/ frozen="[^"]*"//g' {} +
 fi
 
